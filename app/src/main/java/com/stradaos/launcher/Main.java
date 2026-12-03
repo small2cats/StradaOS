@@ -242,7 +242,7 @@ public class Main extends Activity {
         if (!Double.isNaN(wLat)) sunSpot(wLat, wLon);
         loadApps();
         startOdo();
-        if ("internal".equals(prefs.getString("nav_app", null)) && Nav.restore(this)) LiveMapView.headingUp = true;
+        if ("internal".equals(prefs.getString("nav_app", null)) && Nav.restore(this)) LiveMapView.headingUp = prefs.getBoolean("map_heading", false);
         // mapa sin conexión: aviso al terminar la descarga y, si quedó a medias (se apagó el carro), continuarla
         MapDownload.onFinish = new Runnable() { public void run() { onMapDownloadFinished(); } };
         if (MapDownload.paused(this) && !prefs.getBoolean("map_dl_user_paused", false)) {
@@ -488,6 +488,7 @@ public class Main extends Activity {
         odoRunning = false;
         if (odoPending > 0) prefs.edit().putFloat("odo_gps_m", prefs.getFloat("odo_gps_m", 0) + odoPending).apply();
         Nav.shutdownTts();
+        stopSpeedTicker();
         Guard.stopWatchdog();
         super.onDestroy();
     }
@@ -615,7 +616,7 @@ public class Main extends Activity {
         idleView = ov;
         root.addView(ov, new FrameLayout.LayoutParams(-1, -1));
         updateIdleClock();
-        setGps(lastOk, lastKmh);
+        showSpeed(true);
     }
 
     private void hideIdle() {
@@ -1361,6 +1362,8 @@ public class Main extends Activity {
     private void build0(int W, int H) {
         root.removeAllViews();
         idleView = null; idleClock = idleDate = idleSpeedTv = null; idleGauge = null;
+        lastDispStr = null; lastGpsBadgeKey = null;
+        mapOrientTv = null; mapOrientIc = null;
         // versión de prueba: simular otra pantalla (p. ej. una ancha de 1920x720 en una tablet)
         int sim = getPackageName().endsWith(".debug") ? prefs.getInt("sim_screen", 0) : 0;
         if (sim > 0) {
@@ -3032,6 +3035,7 @@ public class Main extends Activity {
             navEtaTv = null; navLaneBox = null; navLaneView = null; speedSignTv = null; camBadgeTv = null;
             mapTagBox = null; mapTagTv = null; navSearchBtn = null; aaBtnTv = null; aaSubTv = null;
             cpSubTv = null; mapGauge = null; mapGaugeBox = null; panelWx = null;
+            mapOrientTv = null; mapOrientIc = null;
             seedLastLocation();
             return;
         }
@@ -3155,6 +3159,76 @@ public class Main extends Activity {
         topRow.addView(tag);
         tag.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { fixGps(); }
+        });
+
+        LinearLayout homeBtn = new LinearLayout(this);
+        homeBtn.setGravity(Gravity.CENTER_VERTICAL);
+        homeBtn.setBackground(round((CARD & 0x00FFFFFF) | 0xE0000000, 12));
+        homeBtn.setPadding((int) (10 * s), (int) (7 * s), (int) (12 * s), (int) (7 * s));
+        ImageView homeIc = icon("location_on", 16);
+        homeIc.setColorFilter(RED);
+        homeBtn.addView(homeIc, new LinearLayout.LayoutParams((int) (16 * s), (int) (16 * s)));
+        TextView homeTv = tv(I18n.t("Casa"), 13, TEXT, true);
+        homeTv.setPadding((int) (6 * s), 0, 0, 0);
+        homeBtn.addView(homeTv);
+        LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(-2, -2);
+        hlp.leftMargin = (int) (8 * s);
+        topRow.addView(homeBtn, hlp);
+        homeBtn.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { navigateSavedSlot("nav_home", "Casa"); }
+        });
+        homeBtn.setOnLongClickListener(new View.OnLongClickListener() {
+            public boolean onLongClick(View v) {
+                promptSavedSlot("nav_home", "Casa");
+                return true;
+            }
+        });
+
+        LinearLayout workBtn = new LinearLayout(this);
+        workBtn.setGravity(Gravity.CENTER_VERTICAL);
+        workBtn.setBackground(round((CARD & 0x00FFFFFF) | 0xE0000000, 12));
+        workBtn.setPadding((int) (10 * s), (int) (7 * s), (int) (12 * s), (int) (7 * s));
+        ImageView workIc = icon("directions_car", 16);
+        workIc.setColorFilter(RED);
+        workBtn.addView(workIc, new LinearLayout.LayoutParams((int) (16 * s), (int) (16 * s)));
+        TextView workTv = tv(I18n.t("Trabajo"), 13, TEXT, true);
+        workTv.setPadding((int) (6 * s), 0, 0, 0);
+        workBtn.addView(workTv);
+        LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(-2, -2);
+        wlp.leftMargin = (int) (8 * s);
+        topRow.addView(workBtn, wlp);
+        workBtn.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { navigateSavedSlot("nav_work", "Trabajo"); }
+        });
+        workBtn.setOnLongClickListener(new View.OnLongClickListener() {
+            public boolean onLongClick(View v) {
+                promptSavedSlot("nav_work", "Trabajo");
+                return true;
+            }
+        });
+
+        LinearLayout orientBtn = new LinearLayout(this);
+        orientBtn.setGravity(Gravity.CENTER_VERTICAL);
+        orientBtn.setBackground(round((CARD & 0x00FFFFFF) | 0xE0000000, 12));
+        orientBtn.setPadding((int) (10 * s), (int) (7 * s), (int) (12 * s), (int) (7 * s));
+        mapOrientIc = icon("navigation", 16);
+        orientBtn.addView(mapOrientIc, new LinearLayout.LayoutParams((int) (16 * s), (int) (16 * s)));
+        mapOrientTv = tv("", 13, TEXT, true);
+        mapOrientTv.setPadding((int) (6 * s), 0, 0, 0);
+        orientBtn.addView(mapOrientTv);
+        updateOrientBtn();
+        LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(-2, -2);
+        olp.leftMargin = (int) (8 * s);
+        topRow.addView(orientBtn, olp);
+        orientBtn.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                boolean next = !LiveMapView.headingUp;
+                LiveMapView.headingUp = next;
+                prefs.edit().putBoolean("map_heading", next).apply();
+                updateOrientBtn();
+                toast(next ? "Vista en dirección de marcha" : "Vista Norte arriba");
+                if (liveMap != null) liveMap.invalidate();
+            }
         });
 
         LinearLayout goBtn = new LinearLayout(this);
@@ -3698,6 +3772,7 @@ public class Main extends Activity {
                     public void run() {
                         if (Nav.active == null) {
                             LiveMapView.headingUp = prefs.getBoolean("map_heading", false);
+                            updateOrientBtn();
                             toast("Llegaste a tu destino");
                         }
                         updateNavHud();
@@ -5449,6 +5524,8 @@ public class Main extends Activity {
         if (mapH < 200) zc.setVisibility(View.GONE);
         mapTagTv = tv("", 13, TEXT, true);   // no se muestra: el estado del GPS va en el buscador
         navSearchBtn = null;
+        mapOrientTv = null;
+        mapOrientIc = null;
         mapTagBox = box;
     }
 
@@ -5829,6 +5906,8 @@ public class Main extends Activity {
         if (cdRight) { cdMapShift.add(loc); cdMapShift.add(zc); }   // el reproductor tapa la derecha: se corren con él
         mapTagTv = tv("", 13, TEXT, true);   // no se muestra: el estado del GPS va debajo de la ciudad
         navSearchBtn = null;
+        mapOrientTv = null;
+        mapOrientIc = null;
         mapTagBox = box;
     }
 
@@ -6795,6 +6874,8 @@ public class Main extends Activity {
         if (!zoom) zc.setVisibility(View.GONE);
         mapTagTv = tv("", 13, TEXT, true);   // no se muestra: el estado del GPS va debajo de la ciudad
         navSearchBtn = null;
+        mapOrientTv = null;
+        mapOrientIc = null;
         mapTagBox = box;
     }
 
@@ -8370,14 +8451,100 @@ public class Main extends Activity {
         else openDrawer();
     }
 
+    private TextView mapOrientTv;
+    private ImageView mapOrientIc;
+
+    private void updateOrientBtn() {
+        boolean heading = LiveMapView.headingUp;
+        if (mapOrientTv != null) mapOrientTv.setText(I18n.t(heading ? "Rumbo" : "Norte"));
+        if (mapOrientIc != null) mapOrientIc.setColorFilter(heading ? RED : SOFT);
+    }
+
     private void navigateSavedSlot(String key, String label) {
         Nav.Place p = Nav.savedPlace(this, key);
         if (p == null) {
-            toast("Configura «" + label + "» primero en Navegación");
-            if (prefs.getBoolean("map_live", true)) openNavSearch();
+            toast("Configura «" + I18n.t(label) + "» primero");
+            promptSavedSlot(key, label);
             return;
         }
+        String navApp = prefs.getString("nav_app", null);
+        if (navApp != null && !"internal".equals(navApp) && p.lat != 0 && p.lon != 0) {
+            int slash = navApp.indexOf('/');
+            String pkg = slash > 0 ? navApp.substring(0, slash) : navApp;
+            if (launchExternalNavTo(pkg, p.lat, p.lon)) return;
+        }
         startInternalNav(p);
+    }
+
+    private boolean launchExternalNavTo(String pkg, double lat, double lon) {
+        if ("com.google.android.apps.maps".equals(pkg) || "com.google.android.apps.mapslite".equals(pkg)) {
+            try {
+                Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=" + lat + "," + lon));
+                i.setPackage(pkg);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(i);
+                return true;
+            } catch (Throwable ignored) { }
+        } else if ("com.waze".equals(pkg)) {
+            try {
+                Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse("https://waze.com/ul?ll=" + lat + "," + lon + "&navigate=yes"));
+                i.setPackage(pkg);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(i);
+                return true;
+            } catch (Throwable ignored) { }
+        }
+        try {
+            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse("geo:" + lat + "," + lon + "?q=" + lat + "," + lon));
+            i.setPackage(pkg);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+            return true;
+        } catch (Throwable ignored) { }
+        if (!"com.google.android.apps.maps".equals(pkg) && installed("com.google.android.apps.maps")) {
+            try {
+                Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=" + lat + "," + lon));
+                i.setPackage("com.google.android.apps.maps");
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(i);
+                return true;
+            } catch (Throwable ignored) { }
+        }
+        return false;
+    }
+
+    private void promptSavedSlot(final String key, final String label) {
+        final Nav.Place saved = Nav.savedPlace(this, key);
+        String title = I18n.t(label) + (saved != null && saved.name != null ? " (" + saved.name + ")" : "");
+        String[] items = saved != null ? new String[]{
+            I18n.t("Ir ahora"),
+            I18n.t("Actualizar con GPS actual"),
+            I18n.t("Buscar nueva dirección"),
+            I18n.t("Borrar")
+        } : new String[]{
+            I18n.t("Guardar posición GPS actual"),
+            I18n.t("Buscar dirección")
+        };
+        new TB(this, dlg()).raw()
+            .setTitle(title)
+            .setItems(items, new DialogInterface.OnClickListener() {
+                public void onClick(DialogInterface d, int w) {
+                    if (saved != null) {
+                        if (w == 0) navigateSavedSlot(key, label);
+                        else if (w == 1) saveCurrentGpsAs(key, label);
+                        else if (w == 2) openNavSearch();
+                        else {
+                            Nav.setSavedPlace(Main.this, key, null);
+                            toast("Eliminado");
+                        }
+                    } else {
+                        if (w == 0) saveCurrentGpsAs(key, label);
+                        else openNavSearch();
+                    }
+                }
+            })
+            .setNegativeButton(I18n.t("Cancelar"), null)
+            .show();
     }
 
 
@@ -9016,7 +9183,8 @@ public class Main extends Activity {
     private void activateChosenRoute(final Nav.Route r) {
         Nav.activate(this, r);
         Nav.announceStart(this, r);
-        LiveMapView.headingUp = true;
+        LiveMapView.headingUp = prefs.getBoolean("map_heading", false);
+        updateOrientBtn();
         updateNavHud();
         // si se estaba explorando el mapa o tenía zoom a mano (p. ej. alejado para el toque largo), la guía arranca
         // mirando al carro con el zoom según la velocidad: primero se ve la ruta un momento y luego vuelve a «Seguir»,
@@ -9142,6 +9310,7 @@ public class Main extends Activity {
     private void stopInternalNav() {
         Nav.stop(this);
         LiveMapView.headingUp = prefs.getBoolean("map_heading", false);
+        updateOrientBtn();
         updateNavHud();
         if (liveMap != null) liveMap.invalidate();
     }
@@ -9186,7 +9355,10 @@ public class Main extends Activity {
         labels.add(I18n.t(heading ? "Vista Norte arriba" : "Vista en dirección de marcha"));
         actions.add(new Runnable() {
             public void run() {
-                LiveMapView.headingUp = !heading;
+                boolean next = !heading;
+                LiveMapView.headingUp = next;
+                prefs.edit().putBoolean("map_heading", next).apply();
+                updateOrientBtn();
                 if (liveMap != null) liveMap.invalidate();
             }
         });
@@ -9403,7 +9575,7 @@ public class Main extends Activity {
     private void startGps() {
         if (gpsStartAt == 0) gpsStartAt = SystemClock.elapsedRealtime();
         try {
-            lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000, 0, gpsListener);
+            lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 100, 0, gpsListener);
             try { lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 10000, 0, netListener); } catch (Throwable ignored) { }
         } catch (Exception e) {
             setGps(false, 0);
@@ -9411,6 +9583,7 @@ public class Main extends Activity {
     }
 
     private void stopGps() {
+        stopSpeedTicker();
         try { lm.removeUpdates(gpsListener); } catch (Exception ignored) { }
         try { lm.removeUpdates(netListener); } catch (Exception ignored) { }
     }
@@ -9418,11 +9591,142 @@ public class Main extends Activity {
     private float lastKmh;
     private boolean lastOk;
 
+    // Monotonic Fix-Paced Speed Interpolator (glides across measured fix interval at 30Hz while changing, 0 CPU when steady)
+    private float dispKmh = 0f;
+    private float animStartKmh = 0f;
+    private float animEndKmh = 0f;
+    private long animStartMs = 0L;
+    private long animDurMs = 0L;
+    private long prevFixMs = 0L;
+    private float fixPeriodMs = 1000f;
+    private String lastDispStr = null;
+    private String lastGpsBadgeKey = null;
+    private boolean tickerRunning = false;
+
+    private float sampleDispKmh(long now) {
+        if (animDurMs <= 0L) return animEndKmh;
+        long el = now - animStartMs;
+        if (el <= 0L) return animStartKmh;
+        if (el >= animDurMs) return animEndKmh;
+        return animStartKmh + (animEndKmh - animStartKmh) * ((float) el / (float) animDurMs);
+    }
+
+    private final Runnable speedTicker = new Runnable() {
+        @Override
+        public void run() {
+            if (!lastOk || !Float.isNaN(obdKmh())) {
+                tickerRunning = false;
+                return;
+            }
+            long now = SystemClock.elapsedRealtime();
+            dispKmh = sampleDispKmh(now);
+            boolean done = animDurMs <= 0L || (now - animStartMs) >= animDurMs
+                    || Math.abs(animEndKmh - dispKmh) < 0.05f;
+            if (done) {
+                dispKmh = animEndKmh;
+                animDurMs = 0L;
+            }
+            renderSpeedViews(false, true, dispKmh, dispKmh, false, false);
+            if (done) {
+                tickerRunning = false;
+            } else {
+                h.postDelayed(this, 33);
+            }
+        }
+    };
+
+    private void startSpeedTicker() {
+        if (!tickerRunning) {
+            tickerRunning = true;
+            h.postDelayed(speedTicker, 33);
+        }
+    }
+
+    private void stopSpeedTicker() {
+        tickerRunning = false;
+        h.removeCallbacks(speedTicker);
+    }
+
     private void setGps(boolean ok, float kmh) {
-        lastKmh = kmh;
-        lastOk = ok;
-        if (!ok && speedTv != null) lastFix = 0;
-        showSpeed();
+        if (Float.isNaN(kmh) || Float.isInfinite(kmh) || kmh < 0f) kmh = 0f;
+        if (!ok) {
+            lastKmh = 0f;
+            lastOk = false;
+            if (speedTv != null) lastFix = 0;
+            prevFixMs = 0L;
+            fixPeriodMs = 1000f;
+            dispKmh = 0f;
+            animStartKmh = 0f;
+            animEndKmh = 0f;
+            animStartMs = 0L;
+            animDurMs = 0L;
+            stopSpeedTicker();
+            showSpeed(false);
+            return;
+        }
+        long now = SystemClock.elapsedRealtime();
+        if (prevFixMs > 0L) dispKmh = sampleDispKmh(now);
+        if (prevFixMs == 0L) {
+            float clean = kmh < 2.0f ? 0f : kmh;
+            lastKmh = kmh;
+            lastOk = true;
+            prevFixMs = now;
+            fixPeriodMs = 1000f;
+            dispKmh = clean;
+            animStartKmh = clean;
+            animEndKmh = clean;
+            animStartMs = now;
+            animDurMs = 0L;
+        } else {
+            long dtMs = now - prevFixMs;
+            if (dtMs > 3000L) {
+                fixPeriodMs = 1000f;
+            } else {
+                if (dtMs >= 80L && dtMs <= 2500L) {
+                    fixPeriodMs = 0.75f * fixPeriodMs + 0.25f * dtMs;
+                }
+                float dtSec = Math.max(0.25f, Math.min(2.5f, dtMs / 1000f));
+                float maxUp = 35f * dtSec, maxDown = 55f * dtSec;
+                if (kmh - lastKmh > maxUp) kmh = lastKmh + maxUp;
+                else if (lastKmh - kmh > maxDown) kmh = Math.max(0f, lastKmh - maxDown);
+            }
+            lastKmh = kmh;
+            lastOk = true;
+            prevFixMs = now;
+            float clean = kmh < 2.0f ? 0f : kmh;
+            float delta = clean - dispKmh;
+            if (Math.abs(delta) < 0.35f) {
+                dispKmh = clean;
+                animStartKmh = clean;
+                animEndKmh = clean;
+                animStartMs = now;
+                animDurMs = 0L;
+            } else {
+                long dur;
+                if (dtMs > 3000L) dur = 450L;
+                else if (clean == 0f) dur = Math.round(Math.min(550f, Math.max(150f, fixPeriodMs * 0.60f)));
+                else if (delta < -3.0f) dur = Math.round(Math.min(850f, Math.max(100f, fixPeriodMs * 0.72f)));
+                else dur = Math.round(Math.min(1100f, Math.max(80f, fixPeriodMs * 0.95f)));
+                animStartKmh = dispKmh;
+                animEndKmh = clean;
+                animStartMs = now;
+                animDurMs = dur;
+            }
+        }
+
+        float ob = obdKmh();
+        if (!Float.isNaN(ob)) {
+            stopSpeedTicker();
+            showSpeed(false);
+        } else if (animDurMs > 0L && Math.abs(animEndKmh - dispKmh) >= 0.1f) {
+            renderSpeedViews(false, true, dispKmh, dispKmh, false, true);
+            startSpeedTicker();
+        } else {
+            dispKmh = animEndKmh;
+            animDurMs = 0L;
+            stopSpeedTicker();
+            renderSpeedViews(false, true, dispKmh, dispKmh, false, true);
+        }
     }
 
     /**
@@ -9461,39 +9765,69 @@ public class Main extends Activity {
     }
 
     private void showSpeed() {
+        showSpeed(false);
+    }
+
+    private void showSpeed(boolean force) {
         float ob = obdKmh();
         boolean fromObd = !Float.isNaN(ob);
         speedFromObd = fromObd;
-        boolean ok = fromObd || lastOk;
-        float kmh = fromObd ? ob : lastKmh;
-        float conv = useMph() ? kmh * 0.621371f : kmh;
-        if (!fromObd) conv = speedFix(conv);      // la corrección del velocímetro es para el GPS
-        if (idleView != null) {
-            float iv = conv;
-            if (idleSpeedTv != null) idleSpeedTv.setText(ok ? String.valueOf(Math.round(kmh < 2 ? 0 : iv)) : "--");
-            if (idleGauge != null) idleGauge.setSpeed(kmh < 2 ? 0 : iv, ok);
+        if (fromObd) {
+            stopSpeedTicker();
+            dispKmh = ob;
+            renderSpeedViews(true, true, ob, ob, force, true);
+            return;
         }
+        if (!lastOk) {
+            renderSpeedViews(false, false, 0f, 0f, force, true);
+            return;
+        }
+        dispKmh = sampleDispKmh(SystemClock.elapsedRealtime());
+        renderSpeedViews(false, true, dispKmh, dispKmh, force, true);
+    }
+
+    private void renderSpeedViews(boolean fromObd, boolean ok, float digitKmh, float gaugeKmh, boolean force, boolean updateTag) {
+        boolean mph = useMph();
+        float digitVal = (digitKmh < 0.05f) ? 0f : (mph ? digitKmh * 0.621371f : digitKmh);
+        float gaugeVal = (gaugeKmh < 0.05f) ? 0f : (mph ? gaugeKmh * 0.621371f : gaugeKmh);
+        if (!fromObd) {
+            if (digitKmh >= 0.05f) digitVal = speedFix(digitVal);
+            if (gaugeKmh >= 0.05f) gaugeVal = speedFix(gaugeVal);
+        }
+        String numStr = ok ? String.valueOf(Math.round(digitVal)) : "--";
+        String dispKey = ok + ":" + numStr + ":" + mph;
+
+        if (force || !dispKey.equals(lastDispStr)) {
+            lastDispStr = dispKey;
+            if (idleView != null && idleSpeedTv != null) idleSpeedTv.setText(numStr);
+            if (speedTv != null) speedTv.setText(numStr);
+            if (topSpeedTv != null) topSpeedTv.setText(numStr + " " + (mph ? "mph" : "km/h"));
+        }
+        if (idleView != null && idleGauge != null) idleGauge.setSpeed(gaugeVal, ok);
         if (speedTv == null) return;
-        float v = conv;
-        speedTv.setText(ok ? String.valueOf(Math.round(kmh < 2 ? 0 : v)) : "--");
-        if (carGauge != null) carGauge.setSpeed(kmh < 2 ? 0 : v, ok);
-        if (mapGauge != null) mapGauge.setSpeed(kmh < 2 ? 0 : v, ok);
+
+        if (carGauge != null) carGauge.setSpeed(gaugeVal, ok);
+        if (mapGauge != null) mapGauge.setSpeed(gaugeVal, ok);
         if (faroGauge != null) {
-            faroGauge.setSpeed(kmh < 2 ? 0 : v, ok);
+            faroGauge.setSpeed(gaugeVal, ok);
             int lim = Nav.active != null && Nav.curSpeedLimitKmh > 0
-                ? (useMph() ? Math.max(5, (int) (Math.round((Nav.curSpeedLimitKmh / 1.60934) / 5.0) * 5)) : Nav.curSpeedLimitKmh) : 0;
+                ? (mph ? Math.max(5, (int) (Math.round((Nav.curSpeedLimitKmh / 1.60934) / 5.0) * 5)) : Nav.curSpeedLimitKmh) : 0;
             faroGauge.setLimit(lim);
         }
         if (ckGauge != null) {
-            ckGauge.setSpeed(kmh < 2 ? 0 : v, ok);
+            ckGauge.setSpeed(gaugeVal, ok);
             ckGauge.setLimit(Nav.active != null && Nav.curSpeedLimitKmh > 0
-                ? (useMph() ? Math.max(5, (int) (Math.round((Nav.curSpeedLimitKmh / 1.60934) / 5.0) * 5)) : Nav.curSpeedLimitKmh) : 0);
+                ? (mph ? Math.max(5, (int) (Math.round((Nav.curSpeedLimitKmh / 1.60934) / 5.0) * 5)) : Nav.curSpeedLimitKmh) : 0);
         }
-        if (topSpeedTv != null) topSpeedTv.setText((ok ? String.valueOf(Math.round(kmh < 2 ? 0 : v)) : "--") + " " + (useMph() ? "mph" : "km/h"));
+
         int gs = ok ? 0 : gpsState();
-        gpsTv.setText(fromObd ? "OBD" : ok ? "GPS" : I18n.t(gs == 1 ? "Sin permiso" : gs == 2 ? "GPS apagado" : "Buscando GPS"));
-        gpsDot.setBackground(round(ok ? 0xFF3DDC84 : MUTED, 4));
-        updateMapTag();
+        String badgeKey = fromObd ? "OBD" : ok ? "GPS" : ("S" + gs);
+        if (force || !badgeKey.equals(lastGpsBadgeKey)) {
+            lastGpsBadgeKey = badgeKey;
+            gpsTv.setText(fromObd ? "OBD" : ok ? "GPS" : I18n.t(gs == 1 ? "Sin permiso" : gs == 2 ? "GPS apagado" : "Buscando GPS"));
+            gpsDot.setBackground(round(ok ? 0xFF3DDC84 : MUTED, 4));
+        }
+        if (updateTag) updateMapTag();
     }
 
     private View.OnClickListener mediaClick(final int code) {
@@ -12519,6 +12853,7 @@ public class Main extends Activity {
         segmented(mo, "El mapa apunta", "Según tu dirección: gira con el carro mientras te mueves", new String[]{"Norte arriba", "Según tu dirección"},
             prefs.getBoolean("map_heading", false) ? 1 : 0, new IntCb() { public void on(int i) {
                 prefs.edit().putBoolean("map_heading", i == 1).apply(); LiveMapView.headingUp = i == 1;
+                updateOrientBtn();
                 if (liveMap != null) liveMap.invalidate(); showSettings(settingsCat);
             }});
         // 2.43 (#62): vista inclinada; (#85): nombre de la calle debajo de la flecha
@@ -14291,6 +14626,7 @@ public class Main extends Activity {
                 Nav.stop(Main.this);
                 // sin esto el recuadro de guía seguía en el mapa hasta tocarlo (Andrés, Picanto 16 nov.)
                 LiveMapView.headingUp = prefs.getBoolean("map_heading", false);
+                updateOrientBtn();
                 updateNavHud();
                 if (liveMap != null) liveMap.invalidate();
             }
