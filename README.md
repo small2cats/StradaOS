@@ -1,3 +1,7 @@
+> [!NOTE]
+> **Custom Head-Unit Fork (`custom-hu`):** Maintained by Umer Farooq Baig atop [lordnordic-debug/StradaOS](https://github.com/lordnordic-debug/StradaOS) (**GPLv3**) — adds day/night vehicle artwork caching, multi-slot backup, fix-paced smooth speedometer, upright offline vector map labels, and quick Home/Work nav chips.
+> See **[CUSTOM_FORK.md](CUSTOM_FORK.md)** and **[Download Custom APK](https://github.com/small2cats/StradaOS/releases/latest)**.
+
 <div align="center">
 <img src="fastlane/metadata/android/es-ES/images/featureGraphic.png" alt="StradaOS">
 <h1>StradaOS</h1>
