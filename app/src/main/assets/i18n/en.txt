@@ -92,6 +92,11 @@ Elegir otra foto	Choose another photo
 Quitar la foto	Remove the photo
 Elegir foto	Choose photo
 Foto del vehículo	Vehicle photo
+Foto de día (Modo claro)	Day photo (Light mode)
+Foto de noche (Modo oscuro)	Night photo (Dark mode)
+Foto única (Ambos modos)	Single photo (Both modes)
+Quitar todas las fotos	Remove all photos
+Día y noche	Day and night
 ¿De dónde sacamos la foto?	Where should we get the photo from?
 Consejo: usa una foto del carro de lado o de frente con fondo liso (blanco, gris o cielo). El fondo se quita solo.	Tip: use a side or front photo of the car on a plain background (white, gray or sky). The background is removed automatically.
 Memoria / USB	Storage / USB
