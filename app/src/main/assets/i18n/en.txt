@@ -459,6 +459,8 @@ Orientación del mapa	Map orientation
 El mapa apunta	Map points
 Según tu dirección: gira con el carro mientras te mueves	Direction of travel: turns with the car while you drive
 Norte arriba	North up
+Norte	North
+Rumbo	Heading
 Según tu dirección	Direction of travel
 # 2.13: aceite (último cambio, unidad) y apps ocultas del cajón
 Último cambio	Last change
@@ -959,8 +961,8 @@ No se pudo calcular la ruta	Couldn't calculate route
 Cambiar destino	Change destination
 Silenciar voz de guía	Mute voice guidance
 Activar voz de guía	Turn on voice guidance
-Vista Norte arriba	North up view
-Vista en dirección de marcha	Direction of travel view
+Vista Norte arriba	North up (labels upright)
+Vista en dirección de marcha	Heading up (rotates map)
 Abrir en otra app	Open in another app
 Detener navegación	Stop navigation
 Navegación en el mapa	Map navigation
@@ -1068,7 +1070,11 @@ Mostrando tiempo restante	Showing remaining time
 Radar	Speed camera
 Ir a Casa	Navigate Home
 Ir a Trabajo	Navigate Work
+Configura «{}» primero	Set up “{}” first
 Configura «{}» primero en Navegación	Set up “{}” first in Navigation
+Guardar posición GPS actual	Save current GPS position
+Buscar dirección	Search address
+Buscar nueva dirección	Search new address
 PARADAS	STOPS
 Limpiar	Clear
 + Añadir parada intermedia	+ Add stop along route
